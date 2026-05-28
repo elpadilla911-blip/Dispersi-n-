@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<title>Dispersión — PM vs P.Eb</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Segoe UI',sans-serif;background:#F4F5F7;padding:20px;color:#1A1A2E;}
+.card{background:#fff;border-radius:14px;padding:22px;}
+h2{font-size:16px;font-weight:700;margin-bottom:3px;}
+.sub{font-size:11px;color:#6B7280;margin-bottom:14px;}
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:12px;}
+.legend span{display:flex;align-items:center;gap:5px;font-size:12px;color:#6B7280;}
+.ldot{width:10px;height:10px;border-radius:50%;display:inline-block;}
+</style>
+</head>
+<body>
+<div class="card">
+  <h2>Dispersión — PM vs Punto de Ebullición</h2>
+  <p class="sub">Círculo = Sustrato · Triángulo = Producto · Color = Tipo de alcohol</p>
+  <div class="legend">
+    <span><span class="ldot" style="background:#2563EB"></span>Primario</span>
+    <span><span class="ldot" style="background:#16A34A"></span>Secundario</span>
+    <span><span class="ldot" style="background:#7C3AED"></span>Terciario</span>
+    <span><span class="ldot" style="background:#D97706"></span>Diol</span>
+  </div>
+  <div style="position:relative;height:420px;"><canvas id="c"></canvas></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const D=[
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Bromoetano',pmP:108.96,pP:38.2},
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Cloroetano',pmP:64.51,pP:12.3},
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Etanal',pmP:44.05,pP:21.0},
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Ac. acetico',pmP:60.05,pP:117.9},
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Eteno',pmP:28.05,pP:-104.0},
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Acetato etilo',pmP:88.11,pP:77.0},
+  {t:'primario',s:'Etanol',pmS:46.07,pS:78.5,prod:'Etoxido sodio',pmP:55.03,pP:80.0},
+  {t:'primario',s:'1-propanol',pmS:60.1,pS:97.2,prod:'1-bromopropano',pmP:122.99,pP:71.0},
+  {t:'primario',s:'1-propanol',pmS:60.1,pS:97.2,prod:'1-cloropropano',pmP:78.54,pP:46.6},
+  {t:'primario',s:'1-propanol',pmS:60.1,pS:97.2,prod:'Propeno',pmP:42.08,pP:-48.0},
+  {t:'primario',s:'1-propanol',pmS:60.1,pS:97.2,prod:'Acetato propilo',pmP:102.13,pP:101.5},
+  {t:'primario',s:'1-pentanol',pmS:88.15,pS:137.5,prod:'Pentanal',pmP:86.13,pP:103.0},
+  {t:'terciario',s:'tert-Butanol',pmS:74.12,pS:84.41,prod:'tBu bromuro',pmP:137.02,pP:73.3},
+  {t:'terciario',s:'tert-Butanol',pmS:74.12,pS:84.41,prod:'tBu cloruro',pmP:92.57,pP:50.9},
+  {t:'terciario',s:'tert-Butanol',pmS:74.12,pS:84.41,prod:'Isobuteno',pmP:56.11,pP:56.11},
+  {t:'terciario',s:'tert-Butanol',pmS:74.12,pS:84.41,prod:'Ac. tBu',pmP:116.16,pP:97.8},
+  {t:'terciario',s:'tert-Butanol',pmS:74.12,pS:84.41,prod:'tBu-oxido Na',pmP:97.11,pP:180.0},
+  {t:'terciario',s:'2m2b',pmS:88.15,pS:102.4,prod:'2-metil-2-buteno',pmP:70.13,pP:38.5},
+  {t:'terciario',s:'2m2b',pmS:88.15,pS:102.4,prod:'2-cloro-2mb',pmP:106.59,pP:85.5},
+  {t:'terciario',s:'2m2b',pmS:88.15,pS:102.4,prod:'2-bromo-2mb',pmP:151.04,pP:108.0},
+  {t:'terciario',s:'2m2b',pmS:88.15,pS:102.4,prod:'Ac. 2m2b',pmP:130.19,pP:139.0},
+  {t:'secundario',s:'1-feniletanol',pmS:122.16,pS:98.0,prod:'1-bromo-fe',pmP:185.06,pP:94.0},
+  {t:'secundario',s:'1-feniletanol',pmS:122.16,pS:98.0,prod:'1-cloro-fe',pmP:140.61,pP:60.0},
+  {t:'secundario',s:'1-feniletanol',pmS:122.16,pS:98.0,prod:'Acetofenona',pmP:120.15,pP:202.0},
+  {t:'secundario',s:'1-feniletanol',pmS:122.16,pS:98.0,prod:'Estireno',pmP:104.15,pP:145.0},
+  {t:'secundario',s:'1-feniletanol',pmS:122.16,pS:98.0,prod:'Ac. feniletilo',pmP:164.2,pP:196.0},
+  {t:'diol',s:'Glicol etileno',pmS:62.07,pS:197.3,prod:'1,2-dibromoetano',pmP:187.86,pP:131.0},
+  {t:'diol',s:'Glicol etileno',pmS:62.07,pS:197.3,prod:'Etileno',pmP:28.05,pP:-104.0},
+  {t:'diol',s:'Glicol etileno',pmS:62.07,pS:197.3,prod:'Ac. oxalico',pmP:90.03,pP:189.0},
+  {t:'diol',s:'Glicol etileno',pmS:62.07,pS:197.3,prod:'1,2-dicloroetano',pmP:98.96,pP:83.5},
+  {t:'diol',s:'Glicol etileno',pmS:62.07,pS:197.3,prod:'Diacetato glicol',pmP:146.14,pP:190.0},
+];
+const TC={primario:'#2563EB',secundario:'#16A34A',terciario:'#7C3AED',diol:'#D97706'};
+const tipos=['primario','secundario','terciario','diol'];
+function hexA(h,a){const r=parseInt(h.slice(1,3),16),g=parseInt(h.slice(3,5),16),b=parseInt(h.slice(5,7),16);return `rgba(${r},${g},${b},${a})`;}
+const datasets=tipos.map(t=>({
+  label:t.charAt(0).toUpperCase()+t.slice(1),
+  data:D.filter(d=>d.t===t).flatMap(d=>[
+    {x:d.pmS,y:d.pS,label:d.s,tipo:'Sustrato'},
+    {x:d.pmP,y:d.pP,label:d.prod,tipo:'Producto'}
+  ]),
+  backgroundColor:hexA(TC[t],0.85),
+  borderColor:TC[t],
+  pointRadius:6,borderWidth:1.5,showLine:false,
+}));
+new Chart(document.getElementById('c'),{
+  type:'scatter',
+  data:{datasets},
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:p=>`${p.raw.tipo}: ${p.raw.label} | PM: ${p.parsed.x} g/mol | P.eb: ${p.parsed.y}°C`}}},
+    scales:{
+      x:{title:{display:true,text:'Peso Molecular (g/mol)'},grid:{color:'#F3F4F6'},min:20,max:200},
+      y:{title:{display:true,text:'Punto de Ebullición (°C)'},grid:{color:'#F3F4F6'},min:-120,max:220},
+    }
+  }
+});
+</script>
+</body>
+</html>
